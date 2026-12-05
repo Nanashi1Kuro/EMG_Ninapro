@@ -1,9 +1,5 @@
-"""sEMG Time×Channel Conv-Transformer.
-
-Each electrode keeps several time tokens (not AdaptiveAvgPool→1).
-Optional synergy channel bias and channel-dropout augmentation.
-Early-stop on the validation repetition, never on test.
-"""
+# Time x channel Conv-Transformer. Keep several time tokens per electrode.
+# Early-stop on the val repetition, never on test.
 
 from __future__ import annotations
 
@@ -242,7 +238,7 @@ def run_pretrain_finetune(
     device: str | torch.device = "cuda",
     seed: int = 0,
 ) -> dict:
-    """Within-subject: pretrain encoder on `source_group`, finetune on `target_group`."""
+    # Within-subject: pretrain encoder on `source_group`, finetune on `target_group`.
     torch.manual_seed(seed)
     np.random.seed(seed)
     if device == "cuda" and not torch.cuda.is_available():
@@ -389,7 +385,7 @@ def _finetune(model, data, subject, group, method, device, channel_drop, epochs,
 
 
 class ConvFormer(nn.Module):
-    """Factorized Conv-Transformer: temporal attention per electrode, then channel attention."""
+    # Factorized Conv-Transformer: temporal attention per electrode, then channel attention.
 
     def __init__(
         self,
@@ -436,7 +432,7 @@ class ConvFormer(nn.Module):
 
 
 class EMGIMUFormer(nn.Module):
-    """EMG channel tokens + one token per IMU axis (RMS)."""
+    # EMG channel tokens + one token per IMU axis (RMS).
 
     def __init__(self, n_emg: int = 12, n_acc: int = 36, d_model: int = 64, n_time: int = 8, n_classes: int = 4, dropout: float = 0.15):
         super().__init__()
@@ -494,7 +490,7 @@ def train_convformer(
     mixup_alpha: float = 0.2,
     method: str | None = None,
 ) -> dict:
-    """Train on official train reps 1,3,4,6 for a fixed epoch budget. No test-set model selection."""
+    # Train on official train reps 1,3,4,6 for a fixed epoch budget. No test-set model selection.
     torch.manual_seed(seed)
     np.random.seed(seed)
     if device == "cuda" and not torch.cuda.is_available():

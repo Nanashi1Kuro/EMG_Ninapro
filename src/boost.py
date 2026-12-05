@@ -1,4 +1,4 @@
-"""Vote, LDA, RF, XGB on synergy/TD. Same split as the rest."""
+# Vote, LDA, RF, XGB on synergy/TD. Same split as the rest.
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from .templates import GROUPS, SYN_COLS, slice_group
 
 
 def majority_vote(pred: np.ndarray, k: int = 9) -> np.ndarray:
-    """Causal majority vote over the last k decisions (Englehart post-processing)."""
+    # Causal majority vote over the last k decisions (Englehart post-processing).
     pred = np.asarray(pred)
     out = np.empty_like(pred)
     for i in range(len(pred)):
@@ -40,7 +40,7 @@ def _xy(df: pd.DataFrame, subject: int, labels: list[int]):
 
 
 def _remap(y_train, y_test):
-    """XGBoost needs 0..K-1 labels."""
+    # XGBoost needs 0..K-1 labels.
     classes = np.unique(np.concatenate([y_train, y_test]))
     mapping = {int(c): i for i, c in enumerate(classes)}
     inv = {i: int(c) for c, i in mapping.items()}

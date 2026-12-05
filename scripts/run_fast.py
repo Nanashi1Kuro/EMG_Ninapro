@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fast-inference stages: LDA/MLP/tiny-CNN, EMA, reject, cascade."""
+# Fast-inference stages: LDA/MLP/tiny-CNN, EMA, reject, cascade.
 
 from __future__ import annotations
 

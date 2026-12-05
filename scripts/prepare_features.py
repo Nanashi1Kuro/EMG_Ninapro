@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build training-ready Ninapro DB3 tables in a single pass over the .mat files."""
+# Build training-ready Ninapro DB3 tables in a single pass over the .mat files.
 
 from __future__ import annotations
 

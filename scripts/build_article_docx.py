@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the A4 paper (up to 10 pages) with tables and figures."""
+# Build the A4 paper (up to 10 pages) with tables and figures.
 
 from __future__ import annotations
 

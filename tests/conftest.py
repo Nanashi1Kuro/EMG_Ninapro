@@ -15,7 +15,7 @@ def rng() -> np.random.Generator:
 
 @pytest.fixture
 def sine_emg(rng: np.random.Generator) -> np.ndarray:
-    """Synthetic 12-channel burst: 1 s at 2 kHz."""
+    # Synthetic 12-channel burst: 1 s at 2 kHz.
     t = np.arange(2000, dtype=np.float32) / 2000.0
     ch = []
     for i in range(12):

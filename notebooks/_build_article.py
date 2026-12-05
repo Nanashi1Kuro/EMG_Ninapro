@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build notebooks/00_article.ipynb (English paper notebook)."""
+# Build notebooks/00_article.ipynb (English paper notebook).
 
 from pathlib import Path
 

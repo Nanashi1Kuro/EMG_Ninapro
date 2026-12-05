@@ -1,4 +1,4 @@
-"""Mixed-class K-means/GMM baseline on TD features. Not the Zheng method."""
+# Mixed-class K-means/GMM baseline on TD features. Not the Zheng method.
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def matrices(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
 
 
 def downsample_rest(df: pd.DataFrame, random_state: int = 0) -> pd.DataFrame:
-    """Cap rest windows at the median movement-class count."""
+    # Cap rest windows at the median movement-class count.
     move = df[df["label"] != 0]
     rest = df[df["label"] == 0]
     if rest.empty or move.empty:
@@ -61,7 +61,7 @@ def majority_map(y_true: np.ndarray, clusters: np.ndarray) -> dict[int, int]:
 
 
 def hungarian_map(y_true: np.ndarray, clusters: np.ndarray) -> dict[int, int]:
-    """One-to-one cluster→label assignment; leftover clusters fall back to majority."""
+    # One-to-one cluster->label assignment; leftover clusters fall back to majority.
     cluster_ids = np.unique(clusters)
     label_ids = np.unique(y_true)
     table = np.zeros((len(cluster_ids), len(label_ids)), dtype=np.int64)

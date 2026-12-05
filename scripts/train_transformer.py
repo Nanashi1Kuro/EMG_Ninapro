@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Backward-compatible entry: stage 1 time×channel transformer."""
+# Entry point for the time x channel transformer (stage 1).
 
 from __future__ import annotations
 

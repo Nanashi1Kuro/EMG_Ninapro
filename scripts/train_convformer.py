@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train factorized ConvFormer on DB3 (all 4 train reps, window holdout val)."""
+# Train factorized ConvFormer on DB3 (all 4 train reps, window holdout val).
 
 from __future__ import annotations
 

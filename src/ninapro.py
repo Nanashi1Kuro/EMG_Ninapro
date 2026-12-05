@@ -1,7 +1,5 @@
-"""Load Ninapro DB3 .mat files, window them, Hudgins TD features.
-
-2 kHz, restimulus labels, test reps 2 and 5.
-"""
+# Load DB3 .mat files, cut windows, Hudgins TD features.
+# 2 kHz, restimulus labels, test reps 2 and 5.
 
 from __future__ import annotations
 
@@ -132,11 +130,9 @@ def processed_dir(root: Path | None = None) -> Path:
 
 
 def to_global_labels(exercise: int, labels: np.ndarray) -> np.ndarray:
-    """Map per-exercise labels (0=rest, 1..N) to dataset-wide ids 0..49.
-
-    Some official DB3 files already store restimulus in the global numbering
-    (E2: 18-40, E3: 41-49). Detect that and avoid double-offsetting.
-    """
+    # Map per-exercise labels (0=rest, 1..N) to dataset-wide ids 0..49. Some official DB3 files already
+    # store restimulus in the global numbering (E2: 18-40, E3: 41-49). Detect that and avoid
+    # double-offsetting.
     out = np.asarray(labels, dtype=np.int16)
     if out.size == 0:
         return out
@@ -149,7 +145,7 @@ def to_global_labels(exercise: int, labels: np.ndarray) -> np.ndarray:
 
 
 def global_label(exercise: int, local_label: int) -> int:
-    """Map a single per-exercise stimulus to a dataset-wide class id."""
+    # Map a single per-exercise stimulus to a dataset-wide class id.
     return int(to_global_labels(exercise, np.array([local_label], dtype=np.int16))[0])
 
 
@@ -325,11 +321,8 @@ def window_emg(
     step_ms: int = 100,
     drop_mixed: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Slice EMG into overlapping windows.
-
-    Returns windows (n, T, C), labels (n,), repetitions (n,).
-    Mixed-label windows are dropped when `drop_mixed` is True.
-    """
+    # Slice EMG into overlapping windows. Returns windows (n, T, C), labels (n,), repetitions (n,).
+    # Mixed-label windows are dropped when `drop_mixed` is True.
     win = int(window_ms * FS / 1000)
     step = int(step_ms * FS / 1000)
     n = emg.shape[0]
@@ -354,10 +347,8 @@ def window_emg(
 
 
 def hudgins_td(windows: np.ndarray, zc_thresh: float = 1e-5, ssc_thresh: float = 1e-5) -> np.ndarray:
-    """Hudgins time-domain features plus RMS: MAV, WL, ZC, SSC, RMS per channel.
-
-    windows: (n, T, C) -> (n, 5*C)
-    """
+    # Hudgins time-domain features plus RMS: MAV, WL, ZC, SSC, RMS per channel. windows: (n, T, C) -> (n,
+    # 5*C)
     if windows.size == 0:
         return np.empty((0, windows.shape[-1] * 5), dtype=np.float32)
     x = windows.astype(np.float32, copy=False)
@@ -456,7 +447,7 @@ def build_feature_table(
     bandpass: tuple[float, float] = (20.0, 450.0),
     include_rest: bool = True,
 ) -> pd.DataFrame:
-    """Window EMG and extract Hudgins TD + RMS features for classification."""
+    # Window EMG and extract Hudgins TD + RMS features for classification.
     subjects = list(subjects) if subjects is not None else list(range(1, N_SUBJECTS + 1))
     feat_cols = feature_names(N_CHANNELS)
     frames = []

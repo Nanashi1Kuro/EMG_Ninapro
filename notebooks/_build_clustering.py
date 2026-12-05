@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate notebooks/02_clustering_ninapro_db3.ipynb."""
+# Generate notebooks/02_clustering_ninapro_db3.ipynb.
 
 from pathlib import Path
 
@@ -25,23 +25,23 @@ def code(source: str):
 nb.cells = [
     md(
         """
-# Ninapro DB3 — кластеризация жестов
+# Ninapro DB3: gesture clustering
 
-Сначала не учим классификатор «в лоб», а проверяем, **есть ли в TD-признаках геометрическая структура жестов**.
+Do not train a classifier first. Check if TD features even have **gesture geometry**.
 
-Метод (within-subject codebook):
+Method (within-subject codebook):
 
-1. Берём окна из `features_td.parquet`.
-2. Rest даунсемплим до медианы класса (иначе он съедает K-Means).
-3. `StandardScaler` → PCA (95% дисперсии).
-4. **K-Means** (и GMM) с \(k = C\) или \(k = 3C\) прототипов.
-5. Каждый кластер получает метку жеста majority vote по train.
-6. Тест: ближайший кластер → метка. Split статьи: повторения 2 и 5.
+1. Windows from `features_td.parquet`.
+2. Downsample rest to the class median (else it eats K-Means).
+3. `StandardScaler` -> PCA (95% variance).
+4. **K-Means** (and GMM) with \(k = C\) or \(k = 3C\) prototypes.
+5. Each cluster gets a gesture label by majority vote on train.
+6. Test: nearest cluster -> label. Paper split: repetitions 2 and 5.
 
-Это ближайший родственник LVQ / bag-of-prototypes и типичный unsupervised-leaning baseline в миоуправлении.
+This is the LVQ / bag-of-prototypes cousin, a typical unsupervised-learning myoelectric baseline.
 """
     ),
-    md("## 0. Данные"),
+    md("## 0. Data"),
     code(
         """
 from pathlib import Path
@@ -94,10 +94,10 @@ print(feats.groupby(["subject", "split"]).size().unstack(fill_value=0).head())
     ),
     md(
         """
-## 1. Геометрия признаков, субъект 2
+## 1. Feature geometry, subject 2
 
-Если жесты кластеризуются, PCA/t-SNE должны показать группы, а не кашу.
-Rest здесь даунсемплим, иначе облако rest забивает всё.
+If gestures cluster, PCA/t-SNE should show groups, not mush.
+Rest is downsampled here, else the rest cloud covers everything.
 """
     ),
     code(
@@ -109,7 +109,7 @@ z = make_pipeline(StandardScaler(), PCA(n_components=2, random_state=0)).fit_tra
 
 fig, ax = plt.subplots(figsize=(7.2, 5.4))
 sc = ax.scatter(z[:, 0], z[:, 1], c=y, s=6, cmap="tab20", alpha=0.75, linewidths=0)
-ax.set_title("S2 train, PCA-2, цвет = жест (rest даунсемпл)")
+ax.set_title("S2 train, PCA-2, color = gesture (rest downsampled)")
 ax.set_xlabel("PC1")
 ax.set_ylabel("PC2")
 plt.colorbar(sc, ax=ax, label="label")
@@ -122,12 +122,12 @@ z_tsne = TSNE(n_components=2, perplexity=30, init="pca", random_state=0).fit_tra
 )
 fig, ax = plt.subplots(figsize=(7.2, 5.4))
 sc = ax.scatter(z_tsne[:, 0], z_tsne[:, 1], c=y[idx], s=8, cmap="tab20", alpha=0.8, linewidths=0)
-ax.set_title("S2 train, t-SNE, цвет = жест")
+ax.set_title("S2 train, t-SNE, color = gesture")
 plt.colorbar(sc, ax=ax, label="label")
 plt.show()
 """
     ),
-    md("## 2. Сколько кластеров нужно? Sweep \(k\) на S2"),
+    md("## 2. How many clusters? Sweep \(k\) on S2"),
     code(
         """
 ks = [8, 16, 25, 40, 50, 75, 100, 150]
@@ -142,7 +142,7 @@ axes[1].set_title("Silhouette")
 axes[2].plot(sweep.k, sweep.ARI, marker="o", label="ARI")
 axes[2].plot(sweep.k, sweep.NMI, marker="o", label="NMI")
 axes[2].legend()
-axes[2].set_title("Согласие с метками")
+axes[2].set_title("Agreement with labels")
 for ax in axes:
     ax.set_xlabel("k")
 plt.tight_layout()
@@ -151,10 +151,10 @@ plt.show()
     ),
     md(
         """
-## 3. K-Means codebook на всех субъектах
+## 3. K-Means codebook on all subjects
 
-- `k = C` — один прототип на жест (включая rest после даунсемпла).
-- `k = 3C` — несколько прототипов на жест: так обычно лучше, потому что один жест ≠ один гауссов сгусток.
+- `k = C`: one prototype per gesture (rest included after downsample).
+- `k = 3C`: a few prototypes per gesture. Usually better, one gesture is not one Gaussian blob.
 """
     ),
     code(
@@ -196,7 +196,7 @@ plot_df = results.melt(
 sns.barplot(data=plot_df[plot_df.metric == "balanced_acc"], x="subject", y="score", hue="setting", ax=ax)
 ax.set_ylim(0, 1)
 ax.set_ylabel("balanced accuracy")
-ax.set_title("Within-subject clustering → жест, test = reps 2,5")
+ax.set_title("Within-subject clustering -> gesture, test = reps 2,5")
 plt.show()
 
 summary = results.groupby("setting")[["accuracy", "balanced_acc", "train_ARI", "train_NMI"]].mean()
@@ -205,9 +205,9 @@ display(summary.round(3))
     ),
     md(
         """
-## 4. Путаница кластеров, S2, K-Means \(k=3C\)
+## 4. Cluster confusion, S2, K-Means \(k=3C\)
 
-Строки — истинный жест, столбцы — предсказание после majority map.
+Rows are true gesture, columns are prediction after the majority map.
 """
     ),
     code(
@@ -224,7 +224,7 @@ ax.set_ylabel("true")
 ax.set_title(f"S2 K-Means 3C  acc={res.accuracy:.3f}  bacc={res.balanced_accuracy:.3f}")
 plt.show()
 
-# какие жесты читаются лучше всего
+# which gestures are easiest
 from src.ninapro import movement_name
 per_class = pd.DataFrame({
     "label": labels,
@@ -238,9 +238,9 @@ display(per_class.tail(8).round(3))
     ),
     md(
         """
-## 5. Без rest: только движения
+## 5. No rest: movements only
 
-Rest — отдельный огромный режим. Смотрим, не держит ли он всю точность.
+Rest is a huge separate mode. Check that it is not carrying all the accuracy.
 """
     ),
     code(
@@ -264,17 +264,17 @@ cmp = pd.concat([
 fig, ax = plt.subplots(figsize=(8.5, 3.8))
 sns.barplot(data=cmp, x="subject", y="balanced_acc", hue="setting", ax=ax)
 ax.set_ylim(0, 1)
-ax.set_title("K-Means 3C: с rest (даунсемпл) vs только жесты")
+ax.set_title("K-Means 3C: with rest (downsampled) vs movements only")
 plt.show()
 display(cmp.groupby("setting")["balanced_acc"].mean().round(3))
 """
     ),
     md(
         """
-## 6. Сравнение с Linear SVM на тех же признаках
+## 6. Linear SVM on the same features
 
-Кластеризация — не «вместо» SVM, а проверка: достаточно ли сферических прототипов.
-SVM режет пространство гиперплоскостями и обычно сильнее на перекрывающихся жестах.
+Clustering is not a replacement for SVM. It asks if spherical prototypes are enough.
+SVM cuts with hyperplanes and is usually stronger on overlapping gestures.
 """
     ),
     code(
@@ -315,14 +315,14 @@ display(both.groupby("setting")["balanced_acc"].mean().round(3))
     ),
     md(
         """
-## Вывод
+## Takeaway
 
-- Кластеризация **within-subject** на TD-признаках — рабочий первый метод: жесты не случайны, ARI/NMI > 0, test accuracy заметно выше шанса (`1/C ≈ 0.02`).
-- Один прототип на класс обычно слабоват: жест растянут по силе/повторению, лучше \(k \\approx 3C\).
-- Между субъектами разброс большой (культя, число электродов, неполный протокол у S1/S10).
-- Linear SVM на тех же окнах — ориентир сверху для линейной разделимости; если кластеры близко к SVM, дальше имеет смысл усложнять признаки/окна, а не только модель.
+- **Within-subject** clustering on TD is a working first method: gestures are not random, ARI/NMI > 0, test accuracy is above chance (`1/C ~ 0.02`).
+- One prototype per class is usually weak: the gesture stretches with force/rep. Prefer \(k \\approx 3C\).
+- Between subjects the spread is large (stump, electrode count, incomplete protocol on S1/S10).
+- Linear SVM on the same windows is an upper mark for linear separability. If clusters are close to SVM, next change features/windows, not just the model.
 
-Следующий шаг, если кластеры ок: те же прототипы как инициализация, либо supervised модель (SVM/RF/сеть) уже на сырых окнах.
+If clusters look ok: reuse prototypes as init, or train a supervised model (SVM/RF/net) on raw windows.
 """
     ),
 ]

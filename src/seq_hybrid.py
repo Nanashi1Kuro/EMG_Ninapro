@@ -1,4 +1,4 @@
-"""Two-path net: raw |EMG| + cluster synergy, then GRU and channel TF."""
+# Two-path net: raw |EMG| + cluster synergy, then GRU and channel TF.
 
 from __future__ import annotations
 
@@ -17,12 +17,12 @@ MAX_TEMPLATES = 12 * N_TEMPLATES_PER_CLASS
 
 
 def synergy_from_amp(x: np.ndarray) -> np.ndarray:
-    """Spatial amplitude profile ≈ NMF r=1: min-max of per-channel mean |x|."""
+    # Spatial amplitude profile ~ NMF r=1: min-max of per-channel mean |x|.
     return minmax_rows(np.mean(np.abs(x), axis=2)).astype(np.float32)
 
 
 def cluster_features(syn: np.ndarray, y: np.ndarray, train_mask: np.ndarray, k: int = 2):
-    """Distances to per-class templates. Templates from train synergy only."""
+    # Distances to per-class templates. Templates from train synergy only.
     centers, _ = fit_class_templates(syn[train_mask], y[train_mask], k_per_class=k)
     d = np.linalg.norm(syn[:, None, :] - centers[None, :, :], axis=2)
     out = np.full((len(syn), MAX_TEMPLATES), 10.0, dtype=np.float32)

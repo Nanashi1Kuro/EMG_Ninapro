@@ -1,4 +1,4 @@
-"""Per-class K-means templates (Zheng-style synergy)."""
+# Per-class K-means templates (Zheng-style synergy).
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ GROUPS = {
 
 
 def envelope(emg: np.ndarray, cutoff: float = 1.0, order: int = 3) -> np.ndarray:
-    """Full-wave rectify + Butterworth low-pass (Zheng et al. 2022)."""
+    # Full-wave rectify + Butterworth low-pass (Zheng et al. 2022).
     sos = butter(order, cutoff, btype="lowpass", fs=FS, output="sos")
     return sosfiltfilt(sos, np.abs(emg), axis=0).astype(np.float32, copy=False)
 
@@ -48,7 +48,7 @@ def window_synergy(
     window_ms: int = 200,
     step_ms: int = 50,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """NMF r=1 synergy ≈ min-max of per-channel mean envelope in the window."""
+    # NMF r=1 synergy ~ min-max of per-channel mean envelope in the window.
     env = envelope(emg)
     windows, y, reps = window_emg(env, labels, repetitions, window_ms=window_ms, step_ms=step_ms)
     if windows.size == 0:
@@ -87,7 +87,7 @@ def build_synergy_table(subjects=range(1, 12), window_ms: int = 200, step_ms: in
 
 
 def synergy_from_rms(df: pd.DataFrame, cols: list[str] | None = None) -> np.ndarray:
-    """Per-window min-max of the RMS spatial pattern (~ NMF r=1)."""
+    # Per-window min-max of the RMS spatial pattern (~ NMF r=1).
     cols = cols or [c for c in RMS_COLS if c in df.columns]
     x = df[cols].to_numpy(dtype=np.float64)
     lo = x.min(axis=1, keepdims=True)
@@ -101,7 +101,7 @@ def l2_rows(x: np.ndarray) -> np.ndarray:
 
 
 def fit_class_templates(x: np.ndarray, y: np.ndarray, k_per_class: int = 1, random_state: int = 0):
-    """K-means inside each class. k=1 is the class mean (Zheng's init/centroid)."""
+    # K-means inside each class. k=1 is the class mean (Zheng's init/centroid).
     centers, labels = [], []
     for lab in np.unique(y):
         xi = x[y == lab]
@@ -119,7 +119,7 @@ def fit_class_templates(x: np.ndarray, y: np.ndarray, k_per_class: int = 1, rand
 
 
 def nearest_representatives(x: np.ndarray, y: np.ndarray, n_per_class: int = 30) -> tuple[np.ndarray, np.ndarray]:
-    """Keep the n samples closest to the class mean (Zheng et al.)."""
+    # Keep the n samples closest to the class mean (Zheng et al.).
     xs, ys = [], []
     for lab in np.unique(y):
         xi = x[y == lab]

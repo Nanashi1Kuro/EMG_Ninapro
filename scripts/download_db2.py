@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download Ninapro DB2 preprocessed MATLAB files (same Delsys 12ch / 2 kHz as DB3)."""
+# Download Ninapro DB2 preprocessed MATLAB files (same Delsys 12ch / 2 kHz as DB3).
 
 from __future__ import annotations
 

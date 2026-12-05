@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate notebooks/04_boost_literature.ipynb."""
+# Generate notebooks/04_boost_literature.ipynb.
 
 from pathlib import Path
 
@@ -25,25 +25,25 @@ def code(source: str):
 nb.cells = [
     md(
         r"""
-# Чем в статьях бустят sEMG — и что из этого работает на DB3
+# How papers boost sEMG, and what actually works on DB3
 
-Шаблон (nearest centroid) — база. Дальше в литературе почти всегда крутят одни и те же рычаги.
+Nearest centroid is the base. Papers then turn the same few knobs.
 
-| Рычаг | Откуда | Заявленный эффект |
+| Knob | Source | Claimed effect |
 |---|---|---|
-| **Majority vote** по 5–11 окнам | Englehart, Scheme; стандарт протезов | −ошибки на границах, +5–15 п.п. |
-| **LDA** на TD | Hudgins / Englehart pipeline | часто бьёт SVM на TD |
-| **AdaBoost / bagging / XGBoost** | Sun et al. 2019 (GMM+AdaBoost MLP, DB1 89.5%); bagged TD-PSD DB2 ~85–91% | +4–6 п.п. к слабому классификатору |
-| **Лучшие признаки, не больше K-Means** | TD-PSD (Khushaba), VMD-SVD, KDE-TMD (Frontiers 2022, DB3 ~92% LDA) | главный скачок |
-| **Пространство каналов** | covariance / ICC + TD + wavelet, MDPI 2023 | +2–5 п.п. |
-| **Узкий набор жестов** | Zheng 2022: 4/8/12, не 49 | с 20% до 70%+ |
-| **Transfer DB2→DB3** | channel-wise transformer, 0.77→0.84 | для ампутантов |
-| **Окна 150/25 вместо 200/100** | Sensors 2022 CNN+TD-PSD2, DB3 74%→90% | спорно, но overlap реально помогает vote |
+| **Majority vote** over 5-11 windows | Englehart, Scheme; prosthesis default | fewer edge errors, +5-15 pp |
+| **LDA** on TD | Hudgins / Englehart pipeline | often beats SVM on TD |
+| **AdaBoost / bagging / XGBoost** | Sun et al. 2019 (GMM+AdaBoost MLP, DB1 89.5%); bagged TD-PSD DB2 ~85-91% | +4-6 pp over a weak classifier |
+| **Better features, not more K-Means** | TD-PSD (Khushaba), VMD-SVD, KDE-TMD (Frontiers 2022, DB3 ~92% LDA) | the real jump |
+| **Channel space** | covariance / ICC + TD + wavelet, MDPI 2023 | +2-5 pp |
+| **Narrow gesture set** | Zheng 2022: 4/8/12, not 49 | from 20% to 70%+ |
+| **Transfer DB2->DB3** | channel-wise transformer, 0.77->0.84 | for amputees |
+| **Windows 150/25 instead of 200/100** | Sensors 2022 CNN+TD-PSD2, DB3 74%->90% | debated, but overlap really helps vote |
 
-Цифры 90%+ на DB3 часто на **другом split/окне/подмножестве** или с CNN. Честный Atzori baseline на всех 50 классах ампутанта — порядка **46–55%**. Наше поле: шаблоны 20–56% в зависимости от \(C\).
+90%+ numbers on DB3 often use a **different split/window/subset** or a CNN. Honest Atzori baseline on all 50 amputee classes is about **46-55%**. Our field: templates 20-56% depending on \(C\).
 """
     ),
-    md("## 0. Данные: synergy-огибающая (Zheng) + те же группы жестов"),
+    md("## 0. Data: synergy envelope (Zheng) + the same gesture groups"),
     code(
         """
 from pathlib import Path
@@ -81,9 +81,9 @@ print("synergy", syn.shape, "td", td.shape)
     ),
     md(
         """
-## 1. Boost на synergy: LDA / RF / XGB + majority vote
+## 1. Boost on synergy: LDA / RF / XGB + majority vote
 
-Один проход по субъектам. Vote — причинный, последние 9 решений (≈ 400 мс при шаге 50 мс), как в онлайн-протезе.
+One pass over subjects. Vote is causal, last 9 decisions (~400 ms at 50 ms step), like an online prosthesis.
 """
     ),
     code(
@@ -118,7 +118,7 @@ delta = (best - base).rename("delta_vs_template")
 display(pd.concat([base.rename("template"), best.rename("best"), delta], axis=1).round(3))
 """
     ),
-    md("## 2. Те же модели на Hudgins TD (60 признаков) — классика Englehart"),
+    md("## 2. Same models on Hudgins TD (60 features), Englehart classic"),
     code(
         """
 td_path = PROC / "boost_td.parquet"
@@ -142,7 +142,7 @@ keep = cmp[cmp.method.isin(["centroid", "lda", "xgb", "xgb_vote9"])]
 fig, ax = plt.subplots(figsize=(11, 4.4))
 sns.barplot(data=keep, x="group", y="balanced_acc", hue="method", ax=ax)
 ax.set_ylim(0, 1)
-ax.set_title("TD-60 vs synergy: что реально бустит")
+ax.set_title("TD-60 vs synergy: what actually boosts")
 plt.show()
 
 show = (
@@ -156,13 +156,13 @@ display(show)
     ),
     md(
         r"""
-## Что имеет смысл делать дальше
+## What is worth doing next
 
-1. **Majority vote обязателен** — это дешёвый постпроцессинг из учебника протезов, не новая модель.
-2. **LDA / XGB на TD** обычно сильнее голого шаблона; synergy хорошо как 12-D пространственный признак, но не замена Hudgins.
-3. Следующий скачок по статьям — **TD-PSD / TMD (KDE) / VMD-SVD** и spatial covariance, не ещё один K-Means.
-4. Для протеза оставить **8–12 жестов** (wrist + grasp subset), vote, LDA/XGB. 49 классов на культе — постановка бенчмарка, не изделия.
-5. Если понадобится 80%+ на DB3 всех 50 классов — это уже CNN/spectrogram или pretrain с DB2, не бустинг деревьев на RMS.
+1. **Majority vote is required**. Cheap prosthesis post-process, not a new model.
+2. **LDA / XGB on TD** usually beats a raw template. Synergy is a good 12-D spatial feature, not a Hudgins replacement.
+3. The next jump in papers is **TD-PSD / TMD (KDE) / VMD-SVD** and spatial covariance, not another K-Means.
+4. For a prosthesis keep **8-12 gestures** (wrist + grasp subset), vote, LDA/XGB. 49 classes on a stump is a benchmark, not a product.
+5. If you need 80%+ on DB3 all 50 classes, that is CNN/spectrogram or DB2 pretrain, not tree boosting on RMS.
 """
     ),
 ]

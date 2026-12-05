@@ -1,4 +1,4 @@
-"""Classical streams on the same windows: TD, ACC, SPD, stacking."""
+# Classical streams on the same windows: TD, ACC, SPD, stacking.
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def _xgb(n_classes: int, seed: int = 0) -> XGBClassifier:
 
 
 def log_spd_vech(windows: np.ndarray, ridge: float = 1e-3) -> np.ndarray:
-    """Log-Euclidean tangent features of per-window covariance. windows (n, C, T)."""
+    # Log-Euclidean tangent features of per-window covariance. windows (n, C, T).
     x = windows - windows.mean(axis=2, keepdims=True)
     t = max(windows.shape[2] - 1, 1)
     cov = np.matmul(x, np.transpose(x, (0, 2, 1))) / t
@@ -186,7 +186,7 @@ def run_spd(subject: int, group: str, kind: str = "lda") -> dict:
 
 
 def run_stack(subject: int, group: str, methods: list[str], name: str | None = None) -> dict:
-    """Logistic blender on val probabilities of already-saved streams."""
+    # Logistic blender on val probabilities of already-saved streams.
     data = prepared_group(subject, group)
     blobs = []
     for m in methods:

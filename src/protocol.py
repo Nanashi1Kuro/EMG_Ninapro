@@ -1,4 +1,4 @@
-"""Shared DB3 split: train 1,3,4,6  test 2,5. Don't peek at test."""
+# Shared DB3 split: train 1,3,4,6  test 2,5. Don't peek at test.
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def extract_group(
     *,
     include_acc: bool = True,
 ) -> dict:
-    """Windows (n, C, T) plus aligned labels, reps, optional acc (n, A, T)."""
+    # Windows (n, C, T) plus aligned labels, reps, optional acc (n, A, T).
     path = cache_path(subject, group)
     if path.exists():
         z = np.load(path, allow_pickle=False)
@@ -102,12 +102,12 @@ def remap_labels(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def dead_channels(x_fit: np.ndarray, eps: float = 1e-8) -> np.ndarray:
-    """x_fit: (n, C, T) -> (C,) bool."""
+    # x_fit: (n, C, T) -> (C,) bool.
     return x_fit.std(axis=(0, 2)) < eps
 
 
 def standardize_channels(x: np.ndarray, x_fit: np.ndarray, dead: np.ndarray | None = None):
-    """Per-channel z-score from fit split. Dead channels stay zero."""
+    # Per-channel z-score from fit split. Dead channels stay zero.
     if dead is None:
         dead = dead_channels(x_fit)
     live = ~dead
@@ -123,7 +123,7 @@ def standardize_channels(x: np.ndarray, x_fit: np.ndarray, dead: np.ndarray | No
 
 
 def synergy_from_windows(x: np.ndarray) -> np.ndarray:
-    """NMF r=1 ≈ min-max of per-channel RMS. x: (n, C, T)."""
+    # NMF r=1 ~ min-max of per-channel RMS. x: (n, C, T).
     rms = np.sqrt(np.mean(x * x, axis=2))
     return minmax_rows(rms).astype(np.float32)
 
@@ -141,7 +141,7 @@ def metrics(y_true: np.ndarray, y_pred: np.ndarray, vote_k: int = 5) -> dict:
 
 
 def prepared_group(subject: int, group: str) -> dict:
-    """Cached windows + splits + remapped labels + EMG z-score from fit."""
+    # Cached windows + splits + remapped labels + EMG z-score from fit.
     labels = GROUPS[group]
     raw = extract_group(subject, labels, group)
     masks = split_masks(raw["reps"])
@@ -193,7 +193,7 @@ def load_preds(subject: int, group: str, method: str) -> dict | None:
 
 
 def stratified_holdout(y: np.ndarray, frac: float = 0.15, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
-    """Boolean (fit, val) masks over `y`. Val is stratified, never empty per class."""
+    # Boolean (fit, val) masks over `y`. Val is stratified, never empty per class.
     rng = np.random.RandomState(seed)
     val = np.zeros(len(y), dtype=bool)
     for c in np.unique(y):

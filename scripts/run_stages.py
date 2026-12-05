@@ -1,14 +1,6 @@
 #!/usr/bin/env python3
-"""Run the staged DB3 experiments.
-
-  1  time×channel transformer (+ pooled ablation)
-  2  TD-XGB, ACC-XGB, stacks
-  3  Riemannian SPD + stacks
-  4  synergy-conditioned transformer
-  5  within-subject pretrain exercise1 → wrist4
-
-Protocol: fit reps 1,3,4; val 6; test 2,5.
-"""
+# Staged DB3 runs. Fit reps 1,3,4, val 6, test 2 and 5.
+# 1 time x channel transformer, 2 TD/ACC XGB, 3 SPD, 4 synergy transformer, 5 pretrain.
 
 from __future__ import annotations
 
@@ -78,7 +70,7 @@ def run_one(fn, df, subject, group, method, force, **kw):
         return
     log_row(row)
     df.drop(df.index, inplace=True)
-    df = load_results()  # noqa: F841 — caller reloads
+    df = load_results()  # noqa: F841, caller reloads
 
 
 def stage1(subjects, groups, force, device):

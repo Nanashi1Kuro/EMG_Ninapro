@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate notebooks/05_transformer.ipynb."""
+# Generate notebooks/05_transformer.ipynb.
 
 from pathlib import Path
 
@@ -25,23 +25,23 @@ def code(s):
 nb.cells = [
     md(
         r"""
-# Channel Conv-Transformer на Ninapro DB3
+# Channel Conv-Transformer on Ninapro DB3
 
-XGB+vote давал ~0.73 на 4 запястьях. В статьях на DB3 лучше заходит **Transformer по каналам**, не по времени:
+XGB+vote was about 0.73 on 4 wrist gestures. Papers on DB3 do better with a **channel Transformer**, not a time Transformer:
 
-- Zhang et al., *Methods* 2023: channel-wise Transformer, DB3 **0.77**, после pretrain на DB2 **0.84**
-- TEMGNet / TMC-ViT: conv по сырому окну, потом attention
+- Zhang et al., *Methods* 2023: channel-wise Transformer, DB3 **0.77**, after DB2 pretrain **0.84**
+- TEMGNet / TMC-ViT: conv on the raw window, then attention
 - LST-EMG-Net: channel attention + fusion
 
-Наша модель (GPU):
+Our GPU model:
 
-1. окно 200 мс, шаг 50 мс, bandpass 20–450 Hz
-2. на каждый из 12 каналов — 1D conv → токен
-3. CLS + positional encoding канала
-4. TransformerEncoder (3 слоя, d=64, 4 головы)
-5. majority vote по 5 окнам
+1. window 200 ms, step 50 ms, bandpass 20-450 Hz
+2. 1D conv per channel -> one token
+3. CLS + channel positional encoding
+4. TransformerEncoder (3 layers, d=64, 4 heads)
+5. majority vote over 5 windows
 
-Within-subject, test = повторения 2 и 5, как раньше.
+Within-subject, test = repetitions 2 and 5. The run below is **wrist4** only (4 wrist DOF). That is the split we actually trained.
 """
     ),
     code(
@@ -67,34 +67,35 @@ sns.set_theme(style="whitegrid", context="notebook")
 plt.rcParams["figure.dpi"] = 110
 PROC = processed_dir(ROOT)
 
-tr = pd.read_parquet(PROC / "transformer_results.parquet")
-xgb = pd.read_parquet(PROC / "boost_td.parquet")
-xgb = xgb[xgb.method.isin(["xgb", "xgb_vote9"])]
-display(tr.groupby("group")[["balanced_acc", "balanced_acc_vote"]].mean().round(3))
-display(tr.pivot_table(index="subject", columns="group", values="balanced_acc_vote").round(3))
+# saved stage table, not a separate transformer file
+st = pd.read_parquet(PROC / "stage_results.parquet")
+keep = ["td_xgb", "convt_t8_cdrop", "t8_full_imu"]
+wrist = st[(st.group == "wrist4") & (st.method.isin(keep))].copy()
+display(wrist.groupby("method")[["balanced_acc", "balanced_acc_vote"]].mean().round(3))
+display(wrist.pivot_table(index="subject", columns="method", values="balanced_acc_vote").round(3))
 """
     ),
     code(
         """
-cmp_rows = []
-for group in ["wrist4", "isometric8", "exercise1"]:
-    t = tr[tr.group == group][["subject", "balanced_acc_vote"]].rename(columns={"balanced_acc_vote": "score"}).assign(model="transformer_vote")
-    x = xgb[(xgb.group == group) & (xgb.method == "xgb_vote9")][["subject", "balanced_acc"]].rename(columns={"balanced_acc": "score"}).assign(model="xgb_vote9")
-    cmp_rows += [t.assign(group=group), x.assign(group=group)]
-cmp = pd.concat(cmp_rows, ignore_index=True)
-
-fig, ax = plt.subplots(figsize=(8.8, 4.0))
-sns.barplot(data=cmp, x="group", y="score", hue="model", ax=ax)
+plot = wrist.copy()
+plot["score"] = plot["balanced_acc_vote"]
+plot["model"] = plot["method"].map({
+    "convt_t8_cdrop": "Conv-T",
+    "td_xgb": "TD-XGB",
+    "t8_full_imu": "TF + IMU",
+})
+fig, ax = plt.subplots(figsize=(7.2, 4.0))
+sns.barplot(data=plot, x="model", y="score", ax=ax, color="#3b6ea5", errorbar="sd")
+ax.set_xlabel("")
 ax.set_ylim(0, 1)
 ax.set_ylabel("balanced accuracy")
-ax.set_title("Channel Conv-Transformer vs XGB+vote, DB3 within-subject")
+ax.set_title("wrist4, test reps 2 and 5, vote")
 plt.show()
-display(cmp.groupby(["group", "model"])["score"].mean().unstack().round(3))
 """
     ),
     md(
         """
-Transformer бьёт деревья, когда есть сырая форма волны и внимание по электродам. Следующий скачок в статье Zhang — **pretrain на DB2 (здоровые, тот же Delsys 12ch / 2 кГц), finetune на DB3**.
+On 4 wrist gestures the channel model is in the same range as TD-XGB. It does not replace LDA+IMU. Zhang's next jump is **pretrain on DB2 (intact, same Delsys 12ch / 2 kHz), then finetune on DB3**.
 """
     ),
 ]

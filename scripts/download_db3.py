@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download and extract Ninapro DB3 preprocessed MATLAB files."""
+# Download and extract Ninapro DB3 preprocessed MATLAB files.
 
 from __future__ import annotations
 

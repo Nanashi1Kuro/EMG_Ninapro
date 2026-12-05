@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train dual-preprocess Conv-GRU + channel Transformer (cluster + |EMG|)."""
+# Train dual-preprocess Conv-GRU + channel Transformer (cluster + |EMG|).
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate notebooks/03_template_clustering.ipynb."""
+# Generate notebooks/03_template_clustering.ipynb.
 
 from pathlib import Path
 
@@ -25,22 +25,22 @@ def code(source: str):
 nb.cells = [
     md(
         r"""
-# Правильная кластеризация sEMG: шаблоны по классам
+# Proper sEMG clustering: per-class templates
 
-Прошлый ноутбук смешивал все жесты в один K-Means и потом вешал majority vote. Так в рабочих китайских пайплайнах **не делают**.
+The last notebook mixed all gestures into one K-Means and then majority-voted. Working Chinese pipelines **do not do that**.
 
-Рабочая схема (Zheng, Li, Zhang, Du — Fuzhou University, *Front. Neurosci.* 2022; плюс NMF-синергии *Sensors/PMC* 2019):
+Working scheme (Zheng, Li, Zhang, Du, Fuzhou University, *Front. Neurosci.* 2022; plus NMF synergies *Sensors/PMC* 2019):
 
-1. Выкинуть rest, взять **активный сегмент**.
-2. Окно 200 мс → огибающая → **NMF r=1** = пространственный профиль каналов (это почти RMS/MAV по каналам, min-max на окно).
-3. **K-Means внутри каждого жеста** (центроид инициализируют средним класса) → шаблон + 30 ближайших окон.
-4. Классификация: ближайший шаблон или KNN по представителям.
-5. В статьях не 49 классов, а **4 / 8 / 12** повседневных жестов. На этом и получают 68–83%.
+1. Drop rest, keep the **active segment**.
+2. 200 ms window -> envelope -> **NMF r=1** = spatial channel profile (almost RMS/MAV per channel, min-max per window).
+3. **K-Means inside each gesture** (centroid init = class mean) -> template + 30 nearest windows.
+4. Classify: nearest template or KNN on representatives.
+5. Papers do not use 49 classes. They use **4 / 8 / 12** daily gestures and get 68-83%.
 
-GMM «как классификатор» у Chan & Englehart — тоже per-class, не одна смесь на все жесты.
+GMM "as a classifier" in Chan & Englehart is also per-class, not one mixture over all gestures.
 """
     ),
-    md("## 0. Данные"),
+    md("## 0. Data"),
     code(
         """
 from pathlib import Path
@@ -89,7 +89,7 @@ if syn_path.exists():
     print("loaded envelope synergy", syn_path)
 else:
     from src.templates import build_synergy_table
-    print("считаем огибающую + NMF r=1 synergy...")
+    print("computing envelope + NMF r=1 synergy...")
     feats = build_synergy_table()
     feats.to_parquet(syn_path, index=False)
 feats = feats[feats["split"].isin(["train", "test"])].copy()
@@ -99,9 +99,9 @@ print({k: len(v) for k, v in GROUPS.items()})
     ),
     md(
         """
-## 1. Почему прошлый K-Means не взлетел
+## 1. Why the last K-Means failed
 
-Синергия (12 чисел RMS) у разных жестов **разделена по классам**. Если кластеризовать всё сразу на 50 сферических сгустков, жесты перекрываются и центроиды едут в кашу. Китайский трюк: один (или несколько) центроид **на жест**, метка известна с train.
+Synergy (12 RMS numbers) is **separated by class**. If you cluster everything into 50 spherical blobs, gestures overlap and centroids collapse. The Chinese trick: one (or a few) centroid **per gesture**. The label is known from train.
 """
     ),
     code(
@@ -121,12 +121,12 @@ z_mu = PCA(n_components=2, random_state=0).fit(syn).transform(np.vstack(mu))
 fig, ax = plt.subplots(figsize=(7.2, 5.2))
 sc = ax.scatter(z[:, 0], z[:, 1], c=s2.label, s=8, cmap="tab10", alpha=0.7, linewidths=0)
 ax.scatter(z_mu[:, 0], z_mu[:, 1], c=lab_mu, s=140, cmap="tab10", marker="X", edgecolors="k", linewidths=0.6)
-ax.set_title("S2, 8 isometric: synergy PCA, X = шаблон класса")
+ax.set_title("S2, 8 isometric: synergy PCA, X = class template")
 plt.colorbar(sc, ax=ax, label="label")
 plt.show()
 """
     ),
-    md("## 2. Протокол Zheng: synergy + шаблон класса, все субъекты"),
+    md("## 2. Zheng protocol: synergy + class template, all subjects"),
     code(
         """
 rows = []
@@ -168,8 +168,8 @@ fig, ax = plt.subplots(figsize=(10, 4.2))
 plot = results[results.method == "centroid_euclidean"]
 sns.barplot(data=plot, x="group", y="balanced_acc", ax=ax, color="#3b6ea5", errorbar="sd")
 ax.set_ylim(0, 1)
-ax.set_title("Nearest class template (synergy RMS), balanced acc, mean±sd по субъектам")
-ax.axhline(0.25, ls="--", c="gray", lw=0.8, label="шанс для 4 классов")
+ax.set_title("Nearest class template (synergy RMS), balanced acc, mean+/-sd over subjects")
+ax.axhline(0.25, ls="--", c="gray", lw=0.8, label="chance for 4 classes")
 plt.xticks(rotation=15)
 plt.show()
 
@@ -179,11 +179,11 @@ sns.barplot(
     x="group", y="balanced_acc", hue="method", ax=ax,
 )
 ax.set_ylim(0, 1)
-ax.set_title("Шаблон vs 3 прототипа vs KNN-30")
+ax.set_title("Template vs 3 prototypes vs KNN-30")
 plt.show()
 """
     ),
-    md("## 3. Confusion: S2, 8 isometric — то, на чём в статьях и получают ~70–80%"),
+    md("## 3. Confusion: S2, 8 isometric (this is where papers report ~70-80%)"),
     code(
         """
 res = examples["s2_iso"]
@@ -200,7 +200,7 @@ plt.show()
 pd.DataFrame({"label": labs, "name": names, "recall": cmn.diagonal()}).round(3)
 """
     ),
-    md("## 4. Тот же протокол vs Linear SVM на synergy"),
+    md("## 4. Same protocol vs Linear SVM on synergy"),
     code(
         """
 cmp_rows = []
@@ -225,24 +225,24 @@ fig, ax = plt.subplots(figsize=(8.5, 3.8))
 long = cmp.melt(id_vars=["subject", "group"], value_vars=["template", "svm"], var_name="model", value_name="balanced_acc")
 sns.barplot(data=long, x="group", y="balanced_acc", hue="model", ax=ax)
 ax.set_ylim(0, 1)
-ax.set_title("Class template vs Linear SVM на той же synergy")
+ax.set_title("Class template vs Linear SVM on the same synergy")
 plt.show()
 """
     ),
     md(
         r"""
-## Что из этого следует
+## What this means
 
-| Как делали мы вчера | Как делают Zheng et al. / NMF-синергии |
+| What we did yesterday | What Zheng et al. / NMF synergy do |
 |---|---|
-| K-Means на **всех** классах сразу | K-Means **внутри класса**, метка уже есть |
-| 60 TD-признаков + PCA | 12-D synergy (NMF r=1 / RMS-профиль) |
-| 50 классов ампутанта | 4–12 повседневных жестов |
-| majority vote после кластеризации | nearest template / KNN |
+| K-Means on **all** classes at once | K-Means **inside the class**, label already known |
+| 60 TD features + PCA | 12-D synergy (NMF r=1 / RMS profile) |
+| 50 amputee classes | 4-12 daily gestures |
+| majority vote after clustering | nearest template / KNN |
 
-На DB3 (ампутанты) 4 запястных и 8 isometric шаблоны уже рабочие. На всех 49 жестах шаблонный метод всё равно слабее SVM — в китайских статьях такой постановки просто нет.
+On DB3 (amputees) 4 wrist and 8 isometric templates already work. On all 49 gestures the template method is still weaker than SVM. Chinese papers simply do not use that setup.
 
-Дальше логично сузить набор жестов под протез (8–12) и уже на нём крутить адаптивный KNN Zheng (обновление шаблонов qualified-семплами).
+Next: cut the set to a prosthesis-sized 8-12 gestures and run Zheng's adaptive KNN (update templates with qualified samples).
 """
     ),
 ]

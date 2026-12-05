@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate notebooks/01_eda_ninapro_db3.ipynb."""
+# Generate notebooks/01_eda_ninapro_db3.ipynb.
 
 from pathlib import Path
 
@@ -25,21 +25,21 @@ def code(source: str):
 nb.cells = [
     md(
         """
-# Ninapro DB3 — EDA и подготовка к обучению
+# Ninapro DB3: EDA and training prep
 
-[Ninapro DB3](https://ninapro.hevs.ch/instructions/DB3.html) — sEMG, акселерометры, перчатка и сила **11 транрадиалных ампутантов**, до **49 движений + rest**.
+[Ninapro DB3](https://ninapro.hevs.ch/instructions/DB3.html): sEMG, accelerometers, glove and force from **11 transradial amputees**, up to **49 movements + rest**.
 
-Источник: Atzori et al., *Electromyography data for non-invasive naturally-controlled robotic hand prostheses*, Scientific Data, 2014.
+Source: Atzori et al., *Electromyography data for non-invasive naturally-controlled robotic hand prostheses*, Scientific Data, 2014.
 
-Этот ноутбук:
+This notebook:
 
-1. Смотрит клинические метаданные и покрытие протокола.
-2. Проверяет качество каналов и разметки.
-3. Собирает окна 200 мс и признаки Hudgins TD + RMS.
-4. Делает split по повторениям 2 и 5 (как в статье) и лёгкий baseline.
+1. Clinical metadata and protocol coverage.
+2. Channel quality and labels.
+3. 200 ms windows and Hudgins TD + RMS.
+4. Split on repetitions 2 and 5 (paper split) and a light baseline.
 """
     ),
-    md("## 0. Импорты и пути"),
+    md("## 0. Imports and paths"),
     code(
         """
 from pathlib import Path
@@ -100,27 +100,27 @@ print("n_mat", len(list(DATA.rglob("*.mat"))))
     ),
     md(
         """
-## 1. Что в DB3
+## 1. What is in DB3
 
-| Параметр | Значение |
+| Item | Value |
 |---|---|
-| Субъекты | 11 транрадиалных ампутантов (все мужчины) |
-| Электроды | до 12 Delsys Trigno, 2 кГц |
-| Повтор | 6 повторений, движение 5 с + rest 3 с |
-| Exercise 1 (B) | 17 поз кисти/запястья |
-| Exercise 2 (C) | 23 хвата и ADL |
-| Exercise 3 (D) | 9 силовых паттернов |
-| Метка для обучения | `restimulus` (сдвинутые границы) |
-| Split статьи | test = повторения **2 и 5** |
+| Subjects | 11 transradial amputees (all male) |
+| Electrodes | up to 12 Delsys Trigno, 2 kHz |
+| Reps | 6 repetitions, 5 s movement + 3 s rest |
+| Exercise 1 (B) | 17 hand/wrist postures |
+| Exercise 2 (C) | 23 grasps and ADL |
+| Exercise 3 (D) | 9 force patterns |
+| Training label | `restimulus` (shifted bounds) |
+| Paper split | test = repetitions **2 and 5** |
 
-Особые случаи из статьи и самих файлов:
+Notes from the paper and the files:
 
-- **S7, S8** — 10 электродов из‑за короткой культи (у S7 нули в flexor/extensor).
-- **S1, S3, S10** — прервали протокол из‑за усталости/боли.
-- **S3_E3** — в `.mat` поле `exercise=102`; берём номер из имени файла.
+- **S7, S8**: 10 electrodes because of a short stump (S7 flexor/extensor is zero).
+- **S1, S3, S10**: stopped early (fatigue/pain).
+- **S3_E3**: `.mat` has `exercise=102`; we take the id from the filename.
 """
     ),
-    md("## 2. Клинические метаданные"),
+    md("## 2. Clinical metadata"),
     code(
         """
 meta = SUBJECTS.copy()
@@ -129,19 +129,20 @@ display(meta)
 
 fig, axes = plt.subplots(1, 3, figsize=(12, 3.6))
 sns.histplot(meta, x="age", bins=8, ax=axes[0], color="#3b6ea5")
-axes[0].set_title("Возраст")
+axes[0].set_title("Age")
 sns.barplot(meta, x="subject", y="remaining_forearm_pct", ax=axes[1], color="#3b6ea5")
-axes[1].set_title("Остаток предплечья, %")
+axes[1].set_title("Remaining forearm, %")
 sns.scatterplot(
     meta, x="years_since_amputation", y="dash",
-    size="remaining_forearm_pct", hue="amputated_hand", ax=axes[2], legend="brief",
+    hue="amputated_hand", ax=axes[2], s=55,
 )
-axes[2].set_title("DASH vs годы после ампутации")
+axes[2].set_title("DASH vs years")
+axes[2].legend(title="hand", fontsize=7)
 plt.tight_layout()
 plt.show()
 """
     ),
-    md("## 3. Инвентаризация файлов"),
+    md("## 3. File inventory"),
     code(
         """
 inv_path = PROC / "inventory.parquet"
@@ -161,17 +162,17 @@ display(
 pivot = inv.pivot(index="subject", columns="exercise", values="duration_min")
 fig, ax = plt.subplots(figsize=(6, 4.2))
 sns.heatmap(pivot, annot=True, fmt=".1f", cmap="Blues", ax=ax)
-ax.set_title("Длительность записи, мин")
+ax.set_title("Recording length, min")
 ax.set_xlabel("exercise")
 plt.show()
 """
     ),
     md(
         """
-## 4. Покрытие движений
+## 4. Movement coverage
 
-Глобальные классы: `0` rest, `1–17` exercise 1, `18–40` exercise 2, `41–49` exercise 3.
-В части `.mat` `restimulus` уже в этой нумерации — загрузчик это учитывает.
+Global ids: `0` rest, `1-17` exercise 1, `18-40` exercise 2, `41-49` exercise 3.
+Some `.mat` files already store `restimulus` in this numbering. The loader handles that.
 """
     ),
     code(
@@ -189,7 +190,7 @@ cov = (
 )
 fig, ax = plt.subplots(figsize=(14, 4.2))
 sns.heatmap(cov > 0, cbar=False, cmap="Blues", ax=ax)
-ax.set_title("Есть ли класс у субъекта (без rest)")
+ax.set_title("Does the subject have this class (no rest)")
 ax.set_xlabel("global label")
 plt.show()
 
@@ -212,13 +213,13 @@ display(balance.round(2))
 
 fig, ax = plt.subplots(figsize=(8, 3.6))
 balance[["rest_min", "move_min"]].plot(kind="bar", stacked=True, ax=ax, color=["#9aa7b5", "#3b6ea5"])
-ax.set_ylabel("минуты")
-ax.set_title("Rest vs движение по субъектам")
+ax.set_ylabel("minutes")
+ax.set_title("Rest vs movement by subject")
 ax.tick_params(axis="x", rotation=0)
 plt.show()
 """
     ),
-    md("## 5. Качество каналов"),
+    md("## 5. Channel quality"),
     code(
         """
 ch_path = PROC / "channel_stats.parquet"
@@ -248,17 +249,17 @@ display(dead_tbl)
 fig, ax = plt.subplots(figsize=(10, 4.2))
 rms_med = ch.groupby(["subject", "channel_name"])["rms"].median().unstack().reindex(columns=CHANNEL_NAMES)
 sns.heatmap(np.log10(rms_med.replace(0, np.nan)), ax=ax, cmap="mako")
-ax.set_title("log10 RMS по каналам")
+ax.set_title("log10 RMS by channel")
 plt.show()
 """
     ),
     md(
         """
-Мёртвые каналы лучше не «выбрасывать столбец у всех», а держать тензор 12 каналов
-и маскировать нули. Иначе сломается единый input shape.
+Do not drop a dead channel for every subject. Keep a 12-channel tensor
+and mask zeros. Otherwise the input shape breaks.
 """
     ),
-    md("## 6. Сырой сигнал: rest vs движение"),
+    md("## 6. Raw signal: rest vs movement"),
     code(
         """
 def segment(rec, label, repetition=1, max_s=2.5):
@@ -289,14 +290,14 @@ for ax, (lab, title) in zip(axes, examples):
     t = np.arange(x.shape[0]) / FS
     for ch in range(min(8, x.shape[1])):
         ax.plot(t, x[:, ch] * 1e3 + ch * 0.15, lw=0.7, color=plt.cm.tab10(ch % 10))
-    ax.set_title(f"S2 E1 — {title} (label={lab})")
-    ax.set_ylabel("смещ. мВ")
-axes[-1].set_xlabel("время, с")
+    ax.set_title(f"S2 E1: {title} (label={lab})")
+    ax.set_ylabel("offset mV")
+axes[-1].set_xlabel("time, s")
 plt.tight_layout()
 plt.show()
 """
     ),
-    md("## 7. Спектр и фильтрация"),
+    md("## 7. Spectrum and filtering"),
     code(
         """
 from scipy.signal import welch
@@ -310,7 +311,7 @@ f_f, p_f = welch(filt[:, ch_i], fs=FS, nperseg=FS)
 
 fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
 axes[0].semilogy(f_raw, p_raw, label="preprocessed DB3", lw=1)
-axes[0].semilogy(f_f, p_f, label="20–450 Hz + notch 50", lw=1)
+axes[0].semilogy(f_f, p_f, label="20-450 Hz + notch 50", lw=1)
 axes[0].set_xlim(0, 500)
 axes[0].set_xlabel("Hz")
 axes[0].set_title(f"PSD, S2 E1, {CHANNEL_NAMES[ch_i]}")
@@ -322,9 +323,9 @@ rms_env = np.sqrt(pd.Series(filt[:, ch_i] ** 2).rolling(win, center=True, min_pe
 t = np.arange(min(len(rms_env), 30 * FS)) / FS
 axes[1].plot(t, filt[: len(t), ch_i] * 1e3, lw=0.4, alpha=0.5, label="EMG")
 axes[1].plot(t, rms_env[: len(t)] * 1e3, lw=1.4, label="RMS 200 ms")
-axes[1].set_xlabel("с")
-axes[1].set_ylabel("мВ")
-axes[1].set_title("Огибающая")
+axes[1].set_xlabel("s")
+axes[1].set_ylabel("mV")
+axes[1].set_title("Envelope")
 axes[1].legend()
 plt.tight_layout()
 plt.show()
@@ -338,31 +339,31 @@ t = np.arange(n) / FS
 fig, ax = plt.subplots(figsize=(12, 3.2))
 ax.plot(t, rec.stimulus[:n], lw=1.2, label="stimulus", drawstyle="steps-post")
 ax.plot(t, rec.restimulus[:n], lw=1.0, label="restimulus", drawstyle="steps-post", alpha=0.85)
-ax.set_xlabel("с")
-ax.set_ylabel("локальный класс")
-ax.set_title("S2 E1, первые 90 с: исходная и уточнённая разметка")
+ax.set_xlabel("s")
+ax.set_ylabel("local class")
+ax.set_title("S2 E1, first 90 s: stimulus vs restimulus")
 ax.legend()
 plt.show()
 
 disagree = float(np.mean(rec.stimulus != rec.restimulus))
-print(f"доля сэмплов stimulus != restimulus: {disagree:.3f}")
+print(f"fraction of samples stimulus != restimulus: {disagree:.3f}")
 """
     ),
     md(
         """
-## 9. Подготовка к обучению
+## 9. Training prep
 
-Практичный протокол для классификации жестов:
+Practical gesture classification protocol:
 
-1. Берём `restimulus` → глобальные классы 0..49.
-2. Доп. полоса **20–450 Hz** (в репозитории уже есть Hampel по 50 Hz).
-3. Окна **200 мс**, шаг **100 мс**, выкидываем окна со смешанной меткой.
-4. Признаки на окно: **MAV, WL, ZC, SSC, RMS** × 12 каналов = 60 чисел.
-5. Split: train = повторения `{1,3,4,6}`, test = `{2,5}`.
-6. Rest доминирует по времени — для классификатора его обычно субдискретируют.
+1. Use `restimulus` -> global classes 0..49.
+2. Extra band **20-450 Hz** (files already have Hampel at 50 Hz).
+3. Windows **200 ms**, step **100 ms**, drop mixed-label windows.
+4. Features per window: **MAV, WL, ZC, SSC, RMS** x 12 channels = 60 numbers.
+5. Split: train = repetitions `{1,3,4,6}`, test = `{2,5}`.
+6. Rest dominates time; downsample it for the classifier.
 
-Не смешиваем субъектов в один iid-split, если цель — обобщение на нового ампутанта:
-тогда нужен leave-one-subject-out. Ниже — within-subject split статьи.
+Do not pool subjects into one iid split if the goal is a new amputee:
+use leave-one-subject-out. Below is the paper within-subject split.
 """
     ),
     code(
@@ -372,7 +373,7 @@ if feat_path.exists():
     feats = pd.read_parquet(feat_path)
     print("loaded", feat_path)
 else:
-    print("считаем признаки по всем субъектам...")
+    print("computing features for all subjects...")
     feats = build_feature_table(ROOT, window_ms=200, step_ms=100, include_rest=True)
     feats.to_parquet(feat_path, index=False)
 
@@ -397,13 +398,13 @@ cls = (
 )
 fig, ax = plt.subplots(figsize=(14, 3.8))
 cls.plot(kind="bar", ax=ax, width=0.9, color=["#3b6ea5", "#d08a20"])
-ax.set_title("Число окон по классам (train vs test)")
+ax.set_title("Windows per class (train vs test)")
 ax.set_xlabel("label")
 ax.tick_params(axis="x", labelsize=7)
 plt.show()
 """
     ),
-    md("## 10. Распределение признаков (S2, без rest)"),
+    md("## 10. Feature distributions (S2, no rest)"),
     code(
         """
 s2 = feats[(feats.subject == 2) & (feats.label != 0) & (feats["split"].isin(["train", "test"]))]
@@ -420,11 +421,11 @@ plt.show()
 corr = s2[feat_cols].corr().abs()
 fig, ax = plt.subplots(figsize=(6, 5))
 sns.heatmap(corr, ax=ax, cmap="mako", xticklabels=False, yticklabels=False)
-ax.set_title("Корреляции TD-признаков, S2")
+ax.set_title("TD feature correlations, S2")
 plt.show()
 """
     ),
-    md("## 11. Baseline: Linear SVM на S2, все 49 классов + rest с даунсемплом"),
+    md("## 11. Baseline: Linear SVM on S2, 49 classes + downsampled rest"),
     code(
         """
 rng = np.random.default_rng(0)
@@ -454,30 +455,30 @@ print("balanced acc", round(balanced_accuracy_score(yte, pred), 3))
 print(classification_report(yte, pred, zero_division=0)[:1500])
 """
     ),
-    md("## 12. Что сохранено для обучения"),
+    md("## 12. What was saved for training"),
     code(
         """
 print("processed files:")
 for p in sorted(PROC.glob("*")):
     print(f"  {p.name:28s} {p.stat().st_size/1e6:7.1f} MB")
 
-print("\\nРекомендуемый вход модели:")
+print("\\nRecommended model input:")
 print("  features_td.parquet")
-print("  X = колонки", feat_cols[:5], "...")
+print("  X = columns", feat_cols[:5], "...")
 print("  y = label  (0 rest, 1-49 movements)")
-print("  groups = subject   # для LOSO")
-print("  split = train/test по repetition", TRAIN_REPETITIONS, TEST_REPETITIONS)
-print("\\nСледующий шаг: классификатор / сеть на окнах, LOSO и анализ S1/S3/S10.")
+print("  groups = subject   # for LOSO")
+print("  split = train/test by repetition", TRAIN_REPETITIONS, TEST_REPETITIONS)
+print("\\nNext: classifier / net on windows, LOSO, and S1/S3/S10.")
 """
     ),
     md(
         """
-### Замечания перед обучением
+### Notes before training
 
-- Не используйте `stimulus` как основную метку — берите `restimulus`.
-- S1 не доделал хваты (есть только 18–29), S10 почти без exercise 3, S7 имеет нулевые каналы 9–10.
-- Acc (36 осей) можно добавить как вторую модальность; glove в exercise 3 нет.
-- Для DL удобнее сырые окна `(N, 400, 12)` вместо TD, но их лучше генерировать на лету, не хранить все в RAM.
+- Do not use `stimulus` as the main label. Use `restimulus`.
+- S1 is missing later grasps (only 18-29), S10 has almost no exercise 3, S7 has dead channels 9-10.
+- Acc (36 axes) can be a second modality. No glove in exercise 3.
+- For DL, raw windows `(N, 400, 12)` beat TD. Build them on the fly, do not keep all in RAM.
 """
     ),
 ]

@@ -1,4 +1,4 @@
-"""Fast models: LDA/MLP/tiny CNN, EMA, reject, cascade."""
+# Fast models: LDA/MLP/tiny CNN, EMA, reject, cascade.
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from .protocol import load_preds, metrics, prepared_group, save_preds
 
 
 def ema_proba(proba: np.ndarray, alpha: float = 0.7) -> np.ndarray:
-    """Causal exponential smoothing of class probabilities. alpha=weight on history."""
+    # Causal exponential smoothing of class probabilities. alpha=weight on history.
     out = np.empty_like(proba)
     out[0] = proba[0]
     for i in range(1, len(proba)):
@@ -25,7 +25,7 @@ def ema_proba(proba: np.ndarray, alpha: float = 0.7) -> np.ndarray:
 
 
 def hold_previous(pred: np.ndarray, hold: np.ndarray) -> np.ndarray:
-    """Where `hold` is True, copy the last emitted label (first sample stays)."""
+    # Where `hold` is True, copy the last emitted label (first sample stays).
     out = pred.copy()
     for i in range(1, len(out)):
         if hold[i]:
@@ -38,7 +38,7 @@ def reject_mask(proba: np.ndarray, tau: float = 0.5) -> np.ndarray:
 
 
 def cascade_proba(p_fast: np.ndarray, p_slow: np.ndarray, margin: float = 0.15) -> np.ndarray:
-    """Use fast model when top-1 − top-2 ≥ margin, else slow."""
+    # Use fast model when top-1 - top-2 >= margin, else slow.
     part = np.partition(p_fast, -2, axis=1)
     gap = part[:, -1] - part[:, -2]
     use_fast = gap >= margin
@@ -48,7 +48,7 @@ def cascade_proba(p_fast: np.ndarray, p_slow: np.ndarray, margin: float = 0.15) 
 
 
 def imu_sensor_rms(acc: np.ndarray) -> np.ndarray:
-    """Per-sensor RMS of 3-axis IMU. acc (n, 36, T) or (n, 36) → (n, 12)."""
+    # Per-sensor RMS of 3-axis IMU. acc (n, 36, T) or (n, 36) -> (n, 12).
     if acc.ndim == 3:
         rms = np.sqrt(np.mean(acc * acc, axis=2))
     else:
@@ -61,12 +61,12 @@ def imu_sensor_rms(acc: np.ndarray) -> np.ndarray:
 
 
 def window_mav(x: np.ndarray) -> np.ndarray:
-    """Mean absolute value over channels and time. x (n, C, T)."""
+    # Mean absolute value over channels and time. x (n, C, T).
     return np.mean(np.abs(x), axis=(1, 2)).astype(np.float32)
 
 
 def td_imu_features(data: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """TD EMG + 12-D IMU RMS + window MAV. Returns (n, F), y_idx, raw labels."""
+    # TD EMG + 12-D IMU RMS + window MAV. Returns (n, F), y_idx, raw labels.
     emg = data["x"]
     td = hudgins_td(np.transpose(emg, (0, 2, 1)))
     if "acc" not in data:
@@ -152,7 +152,7 @@ def run_mlp_td_imu(subject: int, group: str, seed: int = 0) -> dict:
 
 
 class TinySENet(nn.Module):
-    """Depthwise-cheap 1D CNN + squeeze-excite + 12 IMU tokens. No Transformer."""
+    # Depthwise-cheap 1D CNN + squeeze-excite + 12 IMU tokens. No Transformer.
 
     def __init__(self, n_emg: int = 12, n_classes: int = 4):
         super().__init__()
@@ -266,7 +266,7 @@ def run_tiny_cnn(
 
 
 def run_distill_mlp(subject: int, group: str, teacher: str = "tiny_cnn", seed: int = 0) -> dict:
-    """MLP on TD+IMU distilled from teacher train probabilities."""
+    # MLP on TD+IMU distilled from teacher train probabilities.
     data = prepared_group(subject, group)
     blob = load_preds(subject, group, teacher)
     if blob is None or "proba_train" not in blob:
@@ -306,7 +306,7 @@ def postprocess_from_preds(
     tau: float = 0.5,
     mav_frac: float = 0.25,
 ) -> list[dict]:
-    """EMA, reject-hold, onset-hold on an already saved method."""
+    # EMA, reject-hold, onset-hold on an already saved method.
     data = prepared_group(subject, group)
     blob = load_preds(subject, group, method)
     if blob is None:
