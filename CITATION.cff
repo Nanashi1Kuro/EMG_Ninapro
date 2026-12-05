@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+title: >-
+  Everyday gesture classification from surface EMG in transradial amputees
+  (EMG_Ninapro, Ninapro DB3)
+message: If you use this repository, please cite the Ninapro DB3 paper and this software.
+type: software
+license: MIT
+repository-code: https://github.com/Nanashi1Kuro/EMG_Ninapro
+abstract: >-
+  Within-subject comparison of per-class synergy templates (Zheng et al.),
+  Hudgins TD plus IMU classifiers, and a dual-path Conv-GRU-Transformer on
+  Ninapro DB3 with the official repetitions 2 and 5 held out.
+keywords:
+  - sEMG
+  - Ninapro DB3
+  - myoelectric control
+  - muscle synergy
+  - transformer
+references:
+  - type: article
+    title: Electromyography data for non-invasive naturally-controlled robotic hand prostheses
+    authors:
+      - family-names: Atzori
+        given-names: Manfredo
+    year: 2014
+    journal: Scientific Data
+    doi: 10.1038/sdata.2014.53
+  - type: article
+    title: User-Independent EMG Gesture Recognition Method Based on Adaptive Learning
+    authors:
+      - family-names: Zheng
+        given-names: Nan
+    year: 2022
+    journal: Frontiers in Neuroscience
+    doi: 10.3389/fnins.2022.847180
